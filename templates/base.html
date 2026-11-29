@@ -8,11 +8,14 @@
   <meta name="theme-color" content="#075c3b">
   <meta name="robots" content="index, follow">
 
+  <!-- Open Graph / social sharing -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SLSU JGE FindHub — Lost and Found Portal">
+  <meta property="og:title" content="{{ site_name|default('SLSU JGE FindHub') }} — Lost and Found Portal">
   <meta property="og:description" content="Report a missing item, browse found items, and claim what's yours at SLSU JGE Campus.">
+  {% if campus_photo|default('') %}<meta property="og:image" content="{{ campus_photo }}">{% endif %}
   <meta name="twitter:card" content="summary_large_image">
 
+  <!-- Inter font — loaded so text is crisp & consistent -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,6 +23,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
   <style>
+    /* === Skip link — visible only on keyboard focus === */
     .skip-link {
       position: absolute;
       left: 12px;
@@ -35,6 +39,7 @@
       transition: top .2s ease;
     }
     .skip-link:focus { top: 0; outline: 3px solid #86efac; }
+
     @media (prefers-reduced-motion: reduce) {
       .skip-link { transition: none; }
     }
@@ -49,7 +54,11 @@
 <header class="site-header">
     <div class="header-inner">
         <a class="brand" href="{{ url_for('home') }}">
-            <span class="brand-mark" aria-hidden="true">FH</span>
+            {% if campus_logo|default('') %}
+                <img class="brand-logo" src="{{ campus_logo }}" alt="SLSU JGE Campus Logo" loading="eager" decoding="async">
+            {% else %}
+                <span class="brand-mark">FH</span>
+            {% endif %}
             <span class="brand-copy">
                 <strong>SLSU JGE FindHub</strong>
                 <small>Lost and Found Portal</small>
@@ -68,16 +77,16 @@
             <span></span>
         </button>
         <nav class="primary-navigation" id="primary-navigation">
-            {% if not admin_logged_in %}
+            {% if not admin_logged_in|default(false) %}
             <a href="{{ url_for('home') }}">Home</a>
             {% endif %}
             <a href="{{ url_for('home') }}?view=reports" id="nav-view-reports">View Reports</a>
-            {% if admin_logged_in %}
+            {% if admin_logged_in|default(false) %}
                 <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
                 <a href="{{ url_for('admin_claims') }}">Claims</a>
                 <a href="{{ url_for('notifications_page') }}">
                     Notifications
-                    {% if unread_notification_count|int > 0 %}
+                    {% if unread_notification_count|default(0)|int > 0 %}
                         <span class="nav-count">{{ unread_notification_count }}</span>
                     {% endif %}
                 </a>
@@ -89,14 +98,19 @@
     </div>
 </header>
 
+<!-- Flash messages -->
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
         <div class="flash-stack" aria-live="polite">
             {% for category, message in messages %}
                 <div class="flash-message {{ category if category in ['success','error','danger','warning','info'] else 'info' }}">
-                    {% if category == 'success' %}<strong>Success!</strong>
-                    {% elif category in ['danger','error'] %}<strong>Error!</strong>
-                    {% elif category == 'warning' %}<strong>Notice:</strong>{% endif %}
+                    {% if category == 'success' %}
+                        <strong>Success!</strong>
+                    {% elif category in ['danger','error'] %}
+                        <strong>Error!</strong>
+                    {% elif category == 'warning' %}
+                        <strong>Notice:</strong>
+                    {% endif %}
                     <span>{{ message }}</span>
                     <button class="flash-dismiss" type="button" aria-label="Dismiss message">&times;</button>
                 </div>
@@ -126,6 +140,60 @@
 </div>
 
 <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var menuButton = document.querySelector(".menu-toggle");
+        var navigation = document.querySelector("#primary-navigation");
+
+        if (menuButton && navigation) {
+            menuButton.addEventListener("click", function () {
+                var isOpen = navigation.classList.toggle("is-open");
+                menuButton.setAttribute("aria-expanded", String(isOpen));
+                menuButton.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+            });
+            navigation.querySelectorAll("a").forEach(function (link) {
+                link.addEventListener("click", function () {
+                    navigation.classList.remove("is-open");
+                    menuButton.setAttribute("aria-expanded", "false");
+                    menuButton.setAttribute("aria-label", "Open navigation");
+                });
+            });
+        }
+
+        document.querySelectorAll(".flash-dismiss").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var msg = btn.closest(".flash-message");
+                if (msg) msg.remove();
+            });
+        });
+
+        var imageModal = document.querySelector(".image-modal");
+        var modalImage = imageModal ? imageModal.querySelector("img") : null;
+        var closeModal = imageModal ? imageModal.querySelector(".image-modal-close") : null;
+
+        document.querySelectorAll(".report-photo, .item-photo, .detail-photo, img[data-preview]").forEach(function (img) {
+            img.style.cursor = "zoom-in";
+            img.addEventListener("click", function () {
+                if (!imageModal || !modalImage) return;
+                modalImage.src = img.src;
+                modalImage.alt = img.alt || "Enlarged item photo";
+                imageModal.hidden = false;
+            });
+        });
+
+        function hideModal() {
+            if (imageModal) imageModal.hidden = true;
+            if (modalImage) modalImage.removeAttribute("src");
+        }
+        if (closeModal) closeModal.addEventListener("click", hideModal);
+        if (imageModal) imageModal.addEventListener("click", function (e) {
+            if (e.target === imageModal) hideModal();
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") hideModal();
+        });
+    });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
