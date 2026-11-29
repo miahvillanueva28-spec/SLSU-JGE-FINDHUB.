@@ -5,13 +5,15 @@
 {% set is_closed = report.status in ['Returned', 'Archived'] %}
 <style>
   /* ============================================================
-     SLSU JGE FindHub — REPORT DETAIL (working buttons)
-     - Contact Reporter   → reveals contact panel (respects contact_public)
-     - LOST report        → "Submit Information" button (for people who saw the item)
-     - FOUND report       → "Submit a Claim" button (for the owner)
-     - Both POST to submit_claim with correct field names:
-         claimant_name, claimant_contact, proof, proof_photo (file),
-         website (honeypot), claim_type (hidden)
+     REPORT DETAIL — everything inside ONE panel.
+     Inner sections are separated by thin divider lines only;
+     no stacked cards or duplicated information.
+     Buttons keep their original behavior:
+       Contact Reporter → reveals contact panel
+       LOST  → Submit Information ; FOUND → Submit a Claim
+     Form posts to submit_claim with:
+       claimant_name, claimant_contact, proof, proof_photo,
+       website (honeypot), claim_type (hidden)
   ============================================================ */
   :root {
     --fh-accent-lost: #c2410c;
@@ -20,505 +22,490 @@
     --fh-accent-found: #15803d;
     --fh-accent-found-soft: #f0fdf4;
     --fh-accent-found-border: #86efac;
-    --fh-radius: 16px;
-    --fh-radius-sm: 12px;
   }
-  html[data-theme="dark"] {
-    --fh-accent-lost-soft: rgba(194,65,12,.18);
-    --fh-accent-lost-border: rgba(253,186,116,.4);
-    --fh-accent-found-soft: rgba(21,128,61,.2);
-    --fh-accent-found-border: rgba(134,239,172,.35);
-  }
-  .fh-detail-page {
-    max-width: 1120px;
+
+  .cd-page {
+    max-width: 1000px;
     margin: 0 auto;
     padding: 12px 20px 72px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
   }
-  .fh-back-link {
+
+  .cd-back {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     color: var(--primary);
     text-decoration: none;
     font-weight: 600;
     font-size: 14px;
-    margin-bottom: 4px;
-    transition: gap .2s ease;
+    margin: 0 0 14px;
   }
-  .fh-back-link:hover { gap: 10px; text-decoration: underline; }
-  /* ============ TOP: Photo + Main Info ============ */
-  .fh-top-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 24px;
-    align-items: start;
-  }
-  .fh-photo-card {
-    border: 1px solid var(--border);
-    border-radius: var(--fh-radius);
+  .cd-back:hover { gap: 11px; text-decoration: underline; }
+
+  /* ===== THE ONE AND ONLY BOX ===== */
+  .cd-panel {
     background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
     overflow: hidden;
-    box-shadow: var(--shadow);
+  }
+
+  /* ---- Header: photo + identity + actions ---- */
+  .cd-head {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 26px;
+    padding: 26px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cd-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 14px;
+    overflow: hidden;
     position: relative;
+    background: var(--surface-alt);
   }
-  .fh-photo-card img { width: 100%; height: 320px; object-fit: cover; display: block; }
-  .fh-photo-card__ph {
-    width: 100%; height: 320px;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, var(--primary-soft), var(--surface-alt));
-    color: var(--primary);
+  .cd-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cd-photo__ph {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; color: var(--primary);
   }
-  .fh-photo-card__ph svg { width: 56px; height: 56px; opacity: .5; }
-  .fh-badge {
-    position: absolute; top: 16px; left: 16px;
-    padding: 6px 14px; border-radius: 999px;
-    font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-    backdrop-filter: blur(4px);
+  .cd-photo__ph svg { width: 52px; height: 52px; opacity: .45; }
+  .cd-photo__ph span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+
+  .cd-badge {
+    position: absolute; top: 12px; left: 12px;
+    padding: 6px 13px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
   }
-  .fh-badge--lost { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); border: 1px solid var(--fh-accent-lost-border); }
-  .fh-badge--found { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); border: 1px solid var(--fh-accent-found-border); }
-  .fh-info-card {
-    border: 1px solid var(--border);
-    border-radius: var(--fh-radius);
-    background: var(--surface);
-    padding: 24px;
-    box-shadow: var(--shadow);
-  }
-  .fh-info-card h1 { margin: 0 0 12px; font-size: 26px; font-weight: 800; line-height: 1.25; color: var(--text); }
-  .fh-status-line {
+  .cd-badge--lost { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); border: 1px solid var(--fh-accent-lost-border); }
+  .cd-badge--found { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); border: 1px solid var(--fh-accent-found-border); }
+
+  .cd-head__main { min-width: 0; display: flex; flex-direction: column; }
+  .cd-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+  .cd-pill {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 14px; border-radius: 999px;
-    font-size: 13px; font-weight: 700; margin-bottom: 18px;
+    padding: 5px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 800;
   }
-  .fh-status-line::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .fh-status--open { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
-  .fh-status--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
-  .fh-status--closed { background: var(--surface-alt); color: var(--muted); }
-  .fh-meta-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 14px 20px; margin-bottom: 18px;
+  .cd-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .cd-pill--open { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
+  .cd-pill--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
+  .cd-pill--closed { background: var(--surface-alt); color: var(--muted); }
+
+  .cd-head__main h1 {
+    margin: 0 0 10px;
+    font-size: clamp(22px, 3.2vw, 29px);
+    font-weight: 800; line-height: 1.25; letter-spacing: -.02em;
+    overflow-wrap: anywhere; color: var(--text);
   }
-  .fh-meta-item { display: flex; gap: 8px; font-size: 14px; color: var(--muted); }
-  .fh-meta-item svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: var(--primary); opacity: .8; }
-  .fh-meta-item strong { color: var(--text); font-weight: 600; }
-  .fh-actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; align-items: center; }
+  .cd-chip {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-bottom: 16px; padding: 6px 14px; border-radius: 999px;
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 12.5px; font-weight: 800;
+  }
+
+  .cd-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 22px;
+    margin-bottom: 18px;
+  }
+  .cd-meta__item { display: flex; gap: 9px; font-size: 13.5px; color: var(--muted); min-width: 0; }
+  .cd-meta__item svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: var(--primary); }
+  .cd-meta__item strong { display: block; color: var(--text); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+  .cd-meta__item span { overflow-wrap: anywhere; }
+
+  .cd-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
   .fh-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 44px; padding: 0 20px;
-    border-radius: var(--fh-radius-sm); border: 1.5px solid transparent;
-    font-size: 14.5px; font-weight: 700; text-decoration: none; cursor: pointer;
-    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+    min-height: 42px; padding: 0 18px;
+    border-radius: 11px; border: 1.5px solid transparent;
+    font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
     font-family: inherit;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
   }
-  .fh-btn:hover { transform: translateY(-2px); }
-  .fh-btn:active { transform: translateY(0); }
+  .fh-btn:hover { transform: translateY(-1px); }
   .fh-btn--primary { background: var(--primary); color: #fff; }
   .fh-btn--primary:hover { background: var(--primary-dark); box-shadow: 0 8px 20px rgba(7,92,59,.25); color: #fff; }
   .fh-btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
   .fh-btn--ghost:hover { background: var(--surface-alt); }
-  .fh-btn--sm { min-height: 38px; padding: 0 16px; font-size: 13.5px; }
+  .fh-btn--sm { min-height: 38px; padding: 0 15px; font-size: 13.5px; }
   .fh-btn--active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
-  .fh-closed-note {
+
+  .cd-closed-note {
     font-size: 13px; color: var(--muted); font-weight: 600;
     padding: 8px 14px; border-radius: 10px;
-    background: var(--surface-alt); border: 1px dashed var(--border);
-  }
-  /* ============ REVEAL PANELS (contact + submission form) ============ */
-  .fh-reveal {
-    display: none;
-    margin-top: 16px;
-    padding: 18px 20px;
-    border: 1px solid var(--border);
-    border-radius: var(--fh-radius-sm);
     background: var(--surface-alt);
-    animation: fhSlideDown .3s ease both;
   }
-  .fh-reveal.open { display: block; }
-  @keyframes fhSlideDown {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
+
+  /* Revealed contact / submission panels — plain sections inside the same box */
+  .cd-reveal { display: none; margin-top: 16px; }
+  .cd-reveal.open { display: block; animation: cdSlide .25s ease both; }
+  @keyframes cdSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  .cd-reveal__title {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 8px; font-size: 14.5px; font-weight: 700; color: var(--text);
   }
-  .fh-reveal h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
-  .fh-reveal h3 svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
-  .fh-hint-line { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
-  .fh-contact-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); margin-bottom: 8px; }
-  .fh-contact-row:last-child { margin-bottom: 0; }
-  .fh-contact-row svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
-  .fh-contact-row a { color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed currentColor; }
-  .fh-contact-row a:hover { border-bottom-style: solid; }
-  .fh-contact-private { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 0; }
-  /* Inline submission form (claim OR information — same fields) */
-  .fh-claim-form { display: flex; flex-direction: column; gap: 12px; }
-  .fh-claim-form .fh-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .fh-claim-form label { font-size: 13px; font-weight: 700; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
-  .fh-claim-form input, .fh-claim-form textarea {
+  .cd-reveal__title svg { width: 16px; height: 16px; color: var(--primary); }
+  .cd-hint-line { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .cd-contact-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 8px; }
+  .cd-contact-row svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
+  .cd-contact-row a { color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed currentColor; }
+  .cd-contact-private { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 0; }
+
+  .cd-form { display: flex; flex-direction: column; gap: 13px; }
+  .cd-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+  .cd-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
+  .cd-form input, .cd-form textarea {
     padding: 10px 14px;
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 14px;
-    font-family: inherit;
-    transition: border-color .2s ease, box-shadow .2s ease;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    font-size: 14px; font-family: inherit; width: 100%;
     box-sizing: border-box;
-    width: 100%;
   }
-  .fh-claim-form input:focus, .fh-claim-form textarea:focus {
-    outline: none; border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(7,92,59,.12);
+  .cd-form input:focus, .cd-form textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(7,92,59,.12); }
+  .cd-form textarea { resize: vertical; min-height: 90px; }
+  .cd-form input[type="file"] { padding: 8px; font-size: 13px; }
+  .cd-form .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  /* ---- Body: divider-separated sections inside the same panel ---- */
+  .cd-body { padding: 22px 26px 26px; }
+  .cd-section { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 18px; }
+  .cd-section--first { border-top: 0; padding-top: 0; margin-top: 0; }
+  .cd-section__title {
+    display: flex; align-items: center; gap: 9px;
+    margin: 0 0 14px; font-size: 13px; font-weight: 800;
+    letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
   }
-  .fh-claim-form textarea { resize: vertical; min-height: 90px; }
-  .fh-claim-form input[type="file"] {
-    padding: 8px;
-    font-size: 13px;
-    background: var(--surface);
+  .cd-section__title svg { width: 16px; height: 16px; color: var(--primary); }
+
+  .cd-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+  .cd-info-grid .item { font-size: 14px; color: var(--muted); }
+  .cd-info-grid .item strong { display: block; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+
+  .cd-desc { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
+
+  .cd-claim-row {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
   }
-  .fh-claim-form .fh-hint { font-size: 12px; color: var(--muted); font-weight: 400; }
-  .fh-claim-form button { align-self: flex-start; }
-  /* ============ SECTION CARDS ============ */
-  .fh-section-card {
-    border: 1px solid var(--border);
-    border-radius: var(--fh-radius);
-    background: var(--surface);
-    padding: 22px 24px;
-    box-shadow: var(--shadow);
+  .cd-claim-row:last-child { border-bottom: 0; }
+  .cd-claim-row__head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+  .cd-claim-row__name { font-weight: 700; font-size: 14.5px; }
+  .cd-claim-row__badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .cd-status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .cd-status--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
+  .cd-status--approved { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
+  .cd-status--rejected { background: var(--surface-alt); color: var(--muted); }
+  .cd-kind { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
+  .cd-claim-row__date { font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+  .cd-claim-row__proof { margin: 4px 0 0; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
+  .cd-proof-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--primary); text-decoration: none; }
+  .cd-proof-link:hover { text-decoration: underline; }
+  .cd-empty { padding: 18px 4px; text-align: center; color: var(--muted); font-size: 14px; }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 860px) {
+    .cd-head { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
+    .cd-meta, .cd-info-grid { grid-template-columns: 1fr; }
   }
-  .fh-section-card h2 {
-    display: flex; align-items: center; gap: 10px;
-    margin: 0 0 16px; font-size: 17px; font-weight: 700; color: var(--text);
-    padding-bottom: 10px; border-bottom: 1px solid var(--border);
-  }
-  .fh-section-card h2 svg { width: 18px; height: 18px; color: var(--primary); flex-shrink: 0; }
-  .fh-section-card p { font-size: 14.5px; line-height: 1.65; color: var(--text); margin: 0 0 8px; }
-  .fh-section-card p:last-child { margin-bottom: 0; }
-  .fh-section-card strong { color: var(--text); font-weight: 600; }
-  .fh-two-col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
-  /* Claim / information items list */
-  .fh-claim-item {
-    padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--fh-radius-sm);
-    background: var(--surface-alt);
-    margin-bottom: 12px;
-    transition: border-color .2s ease;
-  }
-  .fh-claim-item:last-child { margin-bottom: 0; }
-  .fh-claim-item:hover { border-color: var(--primary); }
-  .fh-claim-item__head {
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 8px; margin-bottom: 6px;
-  }
-  .fh-claim-item__name { font-weight: 700; font-size: 14.5px; }
-  .fh-claim-item__date { font-size: 12.5px; color: var(--muted); }
-  .fh-claim-item__badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-  .fh-claim-item__status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-  .fh-claim-item__status--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
-  .fh-claim-item__status--approved { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
-  .fh-claim-item__status--rejected { background: var(--surface-alt); color: var(--muted); }
-  .fh-claim-item__kind { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); letter-spacing: .02em; }
-  .fh-claim-item__desc { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 4px 0 0; white-space: pre-wrap; }
-  .fh-proof-photo-link {
-    display: inline-flex; align-items: center; gap: 6px;
-    margin-top: 8px; font-size: 12.5px; font-weight: 600;
-    color: var(--primary); text-decoration: none;
-  }
-  .fh-proof-photo-link:hover { text-decoration: underline; }
-  .fh-proof-photo-link svg { width: 14px; height: 14px; }
-  .fh-empty-state { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
-  /* ============ RESPONSIVE ============ */
-  @media (max-width: 900px) {
-    .fh-top-grid, .fh-two-col { grid-template-columns: 1fr; }
-    .fh-meta-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 600px) {
-    .fh-detail-page { padding: 8px 14px 48px; gap: 20px; }
-    .fh-info-card, .fh-section-card { padding: 18px 16px; }
-    .fh-photo-card img, .fh-photo-card__ph { height: 240px; }
-    .fh-info-card h1 { font-size: 22px; }
-    .fh-actions-bar { flex-direction: column; align-items: stretch; }
-    .fh-actions-bar .fh-btn { width: 100%; }
-    .fh-claim-form .fh-row { grid-template-columns: 1fr; }
+  @media (max-width: 560px) {
+    .cd-page { padding: 8px 14px 48px; }
+    .cd-form__row { grid-template-columns: 1fr; }
+    .cd-actions { flex-direction: column; align-items: stretch; }
+    .cd-actions .fh-btn { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fh-btn:hover, .fh-claim-item:hover, .fh-reveal { transform: none; animation: none; }
+    .fh-btn:hover, .cd-reveal.open { transform: none; animation: none; }
   }
 </style>
 {% endblock %}
+
 {% block content %}
-<div class="fh-detail-page">
-  <!-- Back Link -->
-  <a href="{{ request.referrer or url_for('home') }}" class="fh-back-link">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m15 18-6-6 6-6"/>
-    </svg>
+<div class="cd-page">
+
+  <a href="{{ request.referrer or url_for('home') }}" class="cd-back">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     Back to Reports
   </a>
 
-  <!-- ============ TOP: Photo + Main Info ============ -->
-  <div class="fh-top-grid">
-    <div class="fh-photo-card">
-      {% if report.photo %}
-        <img src="{{ photo_src(report.photo) }}" alt="Photo of {{ report.category or 'item' }}">
-      {% else %}
-        <div class="fh-photo-card__ph" aria-label="No photo available">
-          {% if is_lost %}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 9v4"/><path d="M12 17h.01"/>
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-            </svg>
-          {% else %}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-          {% endif %}
-        </div>
-      {% endif %}
-      <span class="fh-badge {% if is_lost %}fh-badge--lost{% else %}fh-badge--found{% endif %}">
-        {{ report.report_type }}
-      </span>
-    </div>
+  <!-- ======================= ONE PANEL ======================= -->
+  <article class="cd-panel" aria-label="Report details">
 
-    <div class="fh-info-card">
-      <h1>{{ report.category or 'Item' }}</h1>
-      <span class="fh-status-line
-        {% if report.status == 'Pending Claim' %}fh-status--pending
-        {% elif is_closed %}fh-status--closed
-        {% else %}fh-status--open{% endif %}">
-        {{ report.status or 'Open' }}
-      </span>
-
-      <div class="fh-meta-grid">
-        <div class="fh-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-          <span><strong>Location</strong><br>{{ report.location or 'Not specified' }}</span>
-        </div>
-        {% if report.incident_date %}
-        <div class="fh-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
-          </svg>
-          <span><strong>Date &amp; Time</strong><br>{{ report.incident_date }}{% if report.incident_time %} · {{ report.incident_time }}{% endif %}</span>
-        </div>
-        {% endif %}
-        <div class="fh-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-          </svg>
-          <span><strong>Reported by</strong><br>{{ report.contact_name or 'Anonymous' }}</span>
-        </div>
-        <div class="fh-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
-          <span><strong>Posted</strong><br>{{ report.created_at.strftime('%b %d, %Y') if report.created_at else '—' }}</span>
-        </div>
-      </div>
-
-      <div class="fh-actions-bar">
-        <button type="button" class="fh-btn fh-btn--ghost fh-btn--sm" id="fh-contact-btn" aria-expanded="false" aria-controls="fh-contact-panel">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-            <path d="m22 6-10 7L2 6"/>
-          </svg>
-          Contact Reporter
-        </button>
-
-        {% if not is_closed %}
-          {% if is_lost %}
-          {# ===== LOST REPORT: people who saw / found the item submit information ===== #}
-          <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            Submit Information
-          </button>
-          {% else %}
-          {# ===== FOUND REPORT: only here can the owner submit a claim ===== #}
-          <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 11 4.77 5.07 5.07 0 0 0 7 5c-2.23.68-3.86 3.16-3.5 6.28.07.64.24 1.31.5 1.88"/>
-            </svg>
-            Submit a Claim
-          </button>
-          {% endif %}
+    <!-- Header: photo, identity, meta, actions, reveal forms -->
+    <header class="cd-head">
+      <div class="cd-photo">
+        {% if report.photo %}
+          <img src="{{ photo_src(report.photo) }}" alt="Photo of {{ report.category or 'item' }}">
         {% else %}
-          <span class="fh-closed-note">This report is closed and no longer accepting submissions.</span>
-        {% endif %}
-      </div>
-
-      <!-- ===== CONTACT REPORTER PANEL (revealed on click) ===== -->
-      <div class="fh-reveal" id="fh-contact-panel" role="region" aria-label="Reporter contact details">
-        <h3>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
-          </svg>
-          Contact the Reporter
-        </h3>
-        {% if report.contact_public %}
-          {% if report.contact_name %}
-          <div class="fh-contact-row">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
-            <span>{{ report.contact_name }}</span>
-          </div>
-          {% endif %}
-          <div class="fh-contact-row">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>
-            </svg>
-            {% set c = report.contact or '' %}
-            {% if '@' in c %}
-              <a href="mailto:{{ c }}">{{ c }}</a>
-            {% else %}
-              <span>{{ c or 'No contact provided' }}</span>
-            {% endif %}
-          </div>
-        {% else %}
-          <p class="fh-contact-private">
-            The reporter chose to keep their contact details private. Please use the
-            <strong>submission button above</strong> and an administrator will connect
-            you with the reporter.
-          </p>
-        {% endif %}
-      </div>
-
-      <!-- ===== SUBMISSION PANEL (claim OR information — same POST route) ===== -->
-      {% if not is_closed %}
-      <div class="fh-reveal" id="fh-claim-panel" role="region" aria-label="{% if is_lost %}Submit information form{% else %}Submit a claim form{% endif %}">
-        <h3>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>
-          </svg>
-          {% if is_lost %}Provide Information About This Item{% else %}Claim This Found Item{% endif %}
-        </h3>
-        <p class="fh-hint-line">
-          {% if is_lost %}
-            Nakita mo ba ang item na ito? Ibahagi ang alam mo (saan at kailan mo nakita, itsura, atbp.) para maibalik ito sa may-ari.
-          {% else %}
-            Kung sa iyo ang item na ito, patunayan sa pamamagitan ng paglalarawan ng mga detalye na tanging ikaw lang ang nakakaalam.
-          {% endif %}
-        </p>
-
-        <form method="POST" action="{{ url_for('submit_claim', report_id=report.id) }}" enctype="multipart/form-data" class="fh-claim-form">
-          {# Honeypot — bots fill this; server silently drops the submission #}
-          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
-          {# Tells the server whether this is a claim (Found report) or information (Lost report) #}
-          <input type="hidden" name="claim_type" value="{% if is_lost %}information{% else %}claim{% endif %}">
-
-          <div class="fh-row">
-            <label>Your Full Name <span class="fh-hint">(required)</span>
-              <input type="text" name="claimant_name" maxlength="120" required placeholder="Juan Dela Cruz">
-            </label>
-            <label>Your Contact <span class="fh-hint">(required — phone / email / Facebook)</span>
-              <input type="text" name="claimant_contact" maxlength="150" required placeholder="09XX XXX XXXX or email">
-            </label>
-          </div>
-
-          <label>
+          <div class="cd-photo__ph">
             {% if is_lost %}
-              Ano ang alam mo tungkol sa item na ito? <span class="fh-hint">(required — saan mo nakita, natatanging marka, atbp.)</span>
-              <textarea name="proof" maxlength="2000" rows="4" required placeholder="e.g., Nakita ko ito sa JGE library noong Nov 10, kulay itim at may pangalan sa likod ng takip."></textarea>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 9v4"/><path d="M12 17h.01"/>
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              </svg>
             {% else %}
-              Proof of Ownership <span class="fh-hint">(required — describe unique details only the owner would know)</span>
-              <textarea name="proof" maxlength="2000" rows="4" required placeholder="e.g., Black wallet with a small tear on the top-right corner, contains an SLSU ID ending in 2024."></textarea>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
             {% endif %}
-          </label>
-
-          <label>Photo <span class="fh-hint">(optional — max 5 MB)</span>
-            <input type="file" name="proof_photo" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp">
-          </label>
-
-          <button type="submit" class="fh-btn fh-btn--primary fh-btn--sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>
-            </svg>
-            {% if is_lost %}Send Information{% else %}Send Claim{% endif %}
-          </button>
-        </form>
+            <span>No photo provided</span>
+          </div>
+        {% endif %}
+        <span class="cd-badge {% if is_lost %}cd-badge--lost{% else %}cd-badge--found{% endif %}">{{ report.report_type }}</span>
       </div>
-      {% endif %}
-    </div>
-  </div>
 
-  <!-- ============ MIDDLE: Report Information + Item Details ============ -->
-  <div class="fh-two-col">
-    <section class="fh-section-card">
-      <h2>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>
-        </svg>
-        Report Information
-      </h2>
-      <p><strong>Report Type:</strong> {{ report.report_type }}</p>
-      <p><strong>Status:</strong> {{ report.status or 'Open' }}</p>
-      <p><strong>Reference ID:</strong> {{ report_reference(report) }} (#{{ report.id }})</p>
-      <p><strong>Description:</strong><br>{{ report.description or 'No additional details provided.' }}</p>
-    </section>
+      <div class="cd-head__main">
+        <div class="cd-badges">
+          <span class="cd-pill
+            {% if report.status == 'Pending Claim' %}cd-pill--pending
+            {% elif is_closed %}cd-pill--closed
+            {% else %}cd-pill--open{% endif %}">
+            {{ report.status or 'Open' }}
+          </span>
+        </div>
 
-    <section class="fh-section-card">
-      <h2>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
-        </svg>
-        Item Details
-      </h2>
-      <p><strong>Category:</strong> {{ report.category or 'Not specified' }}</p>
-      <p><strong>Location:</strong> {{ report.location or 'Not specified' }}</p>
-      <p><strong>Date {{ 'Lost' if is_lost else 'Found' }}:</strong> {{ report.incident_date or 'Not specified' }}{% if report.incident_date and report.incident_time %} · {{ report.incident_time }}{% endif %}</p>
-      <p><strong>Reported By:</strong> {{ report.contact_name or 'Anonymous' }}</p>
-    </section>
-  </div>
+        <h1>{{ report.item_name or report.category or 'Item Report' }}</h1>
+        <span class="cd-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5"/>
+          </svg>
+          {{ report.category or 'Category not specified' }}
+        </span>
 
-  <!-- ============ BOTTOM: Submitted Claims / Information ============ -->
-  <section class="fh-section-card">
-    <h2>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-      </svg>
-      {% if is_lost %}Submitted Information{% else %}Submitted Claims{% endif %} ({{ report.claims|length }})
-    </h2>
-
-    {% if report.claims %}
-      {% for claim in report.claims %}
-        <div class="fh-claim-item">
-          <div class="fh-claim-item__head">
-            <span class="fh-claim-item__name">{{ claim.claimant_name or 'Anonymous' }}</span>
-            <span class="fh-claim-item__badges">
-              <span class="fh-claim-item__kind">{{ 'Information' if is_lost else 'Claim' }}</span>
-              <span class="fh-claim-item__status
-                {% if claim.status == 'Approved' %}fh-claim-item__status--approved
-                {% elif claim.status == 'Rejected' %}fh-claim-item__status--rejected
-                {% else %}fh-claim-item__status--pending{% endif %}">
-                {{ claim.status or 'Pending' }}
-              </span>
+        <div class="cd-meta">
+          <div class="cd-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span><strong>Location</strong>{{ report.location or 'Not specified' }}</span>
+          </div>
+          <div class="cd-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
+            </svg>
+            <span><strong>{% if is_lost %}Date Lost{% else %}Date Found{% endif %}</strong>
+              {{ report.incident_date or 'Not specified' }}{% if report.incident_time %} · {{ report.incident_time }}{% endif %}
             </span>
           </div>
-          <div class="fh-claim-item__date">{{ claim.created_at.strftime('%b %d, %Y · %H:%M') if claim.created_at else '—' }}</div>
-          <p class="fh-claim-item__desc">{{ claim.proof or 'No details provided.' }}</p>
-          {% if claim.proof_photo %}
-          <a class="fh-proof-photo-link" href="{{ photo_src(claim.proof_photo) }}" target="_blank" rel="noopener">
+          <div class="cd-meta__item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
             </svg>
-            View attached photo
-          </a>
+            <span><strong>Reported By</strong>{{ report.contact_name or 'Anonymous' }}</span>
+          </div>
+          <div class="cd-meta__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span><strong>Posted</strong>{{ report.created_at.strftime('%b %d, %Y') if report.created_at else '—' }}</span>
+          </div>
+        </div>
+
+        <div class="cd-actions">
+          <button type="button" class="fh-btn fh-btn--ghost fh-btn--sm" id="fh-contact-btn" aria-expanded="false" aria-controls="fh-contact-panel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>
+            </svg>
+            Contact Reporter
+          </button>
+
+          {% if not is_closed %}
+            {% if is_lost %}
+            <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Submit Information
+            </button>
+            {% else %}
+            <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 11 4.77 5.07 5.07 0 0 0 7 5c-2.23.68-3.86 3.16-3.5 6.28.07.64.24 1.31.5 1.88"/>
+              </svg>
+              Submit a Claim
+            </button>
+            {% endif %}
+          {% else %}
+            <span class="cd-closed-note">This report is closed and no longer accepting submissions.</span>
           {% endif %}
         </div>
-      {% endfor %}
-    {% else %}
-      <div class="fh-empty-state">
-        {% if is_lost %}Walang nag-submit pa ng impormasyon para sa item na ito.{% else %}No claims submitted yet for this item.{% endif %}
-      </div>
-    {% endif %}
-  </section>
 
+        <!-- Contact reveal -->
+        <div class="cd-reveal" id="fh-contact-panel" role="region" aria-label="Reporter contact details">
+          <h3 class="cd-reveal__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+            Contact the Reporter
+          </h3>
+          {% if report.contact_public %}
+            {% if report.contact_name %}
+            <div class="cd-contact-row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span>{{ report.contact_name }}</span>
+            </div>
+            {% endif %}
+            <div class="cd-contact-row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>
+              </svg>
+              {% set c = report.contact or '' %}
+              {% if '@' in c %}
+                <a href="mailto:{{ c }}">{{ c }}</a>
+              {% else %}
+                <span>{{ c or 'No contact provided' }}</span>
+              {% endif %}
+            </div>
+          {% else %}
+            <p class="cd-contact-private">
+              The reporter chose to keep their contact details private. Please use the
+              submission button above and an administrator will connect you with the reporter.
+            </p>
+          {% endif %}
+        </div>
+
+        <!-- Submission reveal (claim OR information) -->
+        {% if not is_closed %}
+        <div class="cd-reveal" id="fh-claim-panel" role="region" aria-label="{% if is_lost %}Submit information form{% else %}Submit a claim form{% endif %}">
+          <h3 class="cd-reveal__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>
+            </svg>
+            {% if is_lost %}Provide Information About This Item{% else %}Claim This Found Item{% endif %}
+          </h3>
+          <p class="cd-hint-line">
+            {% if is_lost %}
+              Nakita mo ba ang item na ito? Ibahagi ang alam mo (saan at kailan mo nakita, itsura, atbp.) para maibalik ito sa may-ari.
+            {% else %}
+              Kung sa iyo ang item na ito, patunayan sa pamamagitan ng paglalarawan ng mga detalye na tanging ikaw lang ang nakakaalam.
+            {% endif %}
+          </p>
+
+          <form method="POST" action="{{ url_for('submit_claim', report_id=report.id) }}" enctype="multipart/form-data" class="cd-form">
+            <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
+            <input type="hidden" name="claim_type" value="{% if is_lost %}information{% else %}claim{% endif %}">
+
+            <div class="cd-form__row">
+              <label>Your Full Name <span class="hint">(required)</span>
+                <input type="text" name="claimant_name" maxlength="120" required placeholder="Juan Dela Cruz">
+              </label>
+              <label>Your Contact <span class="hint">(required — phone / email / Facebook)</span>
+                <input type="text" name="claimant_contact" maxlength="150" required placeholder="09XX XXX XXXX or email">
+              </label>
+            </div>
+
+            <label>
+              {% if is_lost %}
+                Ano ang alam mo tungkol sa item na ito? <span class="hint">(required — saan mo nakita, natatanging marka, atbp.)</span>
+                <textarea name="proof" maxlength="2000" rows="4" required placeholder="e.g., Nakita ko ito sa JGE library noong Nov 10, kulay itim at may pangalan sa likod ng takip."></textarea>
+              {% else %}
+                Proof of Ownership <span class="hint">(required — describe unique details only the owner would know)</span>
+                <textarea name="proof" maxlength="2000" rows="4" required placeholder="e.g., Black wallet with a small tear on the top-right corner, contains an SLSU ID ending in 2024."></textarea>
+              {% endif %}
+            </label>
+
+            <label>Photo <span class="hint">(optional — maximum 100 MB; JPG, PNG, WEBP, GIF)</span>
+              <input type="file" name="proof_photo" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp">
+            </label>
+
+            <button type="submit" class="fh-btn fh-btn--primary fh-btn--sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>
+              </svg>
+              {% if is_lost %}Send Information{% else %}Send Claim{% endif %}
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Body sections — divider lines, same box -->
+    <div class="cd-body">
+
+      <section class="cd-section cd-section--first">
+        <h2 class="cd-section__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>
+          </svg>
+          Report Information
+        </h2>
+        <div class="cd-info-grid">
+          <div class="item"><strong>Reference ID</strong>{{ report_reference(report) }} (#{{ report.id }})</div>
+          <div class="item"><strong>Report Type</strong>{{ report.report_type }}</div>
+          <div class="item"><strong>Status</strong>{{ report.status or 'Open' }}</div>
+          <div class="item"><strong>Category</strong>{{ report.category or 'Not specified' }}</div>
+        </div>
+      </section>
+
+      <section class="cd-section">
+        <h2 class="cd-section__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M16 13H8"/><path d="M16 17H8"/>
+          </svg>
+          Description
+        </h2>
+        <p class="cd-desc">{{ report.description or 'No additional details provided.' }}</p>
+      </section>
+
+      <section class="cd-section">
+        <h2 class="cd-section__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          </svg>
+          {% if is_lost %}Submitted Information{% else %}Submitted Claims{% endif %} ({{ report.claims|length }})
+        </h2>
+
+        {% if report.claims %}
+          {% for claim in report.claims %}
+          <div class="cd-claim-row">
+            <div class="cd-claim-row__head">
+              <span class="cd-claim-row__name">{{ claim.claimant_name or 'Anonymous' }}</span>
+              <span class="cd-claim-row__badges">
+                <span class="cd-kind">{{ 'Information' if is_lost else 'Claim' }}</span>
+                <span class="cd-status
+                  {% if claim.status == 'Approved' %}cd-status--approved
+                  {% elif claim.status == 'Rejected' %}cd-status--rejected
+                  {% else %}cd-status--pending{% endif %}">
+                  {{ claim.status or 'Pending' }}
+                </span>
+              </span>
+            </div>
+            <div class="cd-claim-row__date">{{ claim.created_at.strftime('%b %d, %Y · %H:%M') if claim.created_at else '—' }}</div>
+            <p class="cd-claim-row__proof">{{ claim.proof or 'No details provided.' }}</p>
+            {% if claim.proof_photo %}
+            <a class="cd-proof-link" href="{{ photo_src(claim.proof_photo) }}" target="_blank" rel="noopener">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+              View attached photo
+            </a>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="cd-empty">
+            {% if is_lost %}Walang nag-submit pa ng impormasyon para sa item na ito.{% else %}No claims submitted yet for this item.{% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+    </div>
+  </article>
 </div>
 
 <script>
