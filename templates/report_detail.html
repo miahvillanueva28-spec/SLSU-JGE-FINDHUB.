@@ -1,255 +1,258 @@
 {% extends "base.html" %}
 {% block title %}{{ report.category or 'Item' }} | SLSU JGE FindHub{% endblock %}
 {% block head %}
-{% set is_lost = report.report_type|lower == 'lost' %}
-{% set is_closed = report.status in ['Returned', 'Archived'] %}
 <style>
   /* ============================================================
-     REPORT DETAIL — everything inside ONE panel.
-     Inner sections are separated by thin divider lines only;
-     no stacked cards or duplicated information.
-     Buttons keep their original behavior:
+     REPORT DETAIL — polished, organized, single panel.
+     One outer box; grouped sections separated by hairline rules.
+     Working behavior preserved:
        Contact Reporter → reveals contact panel
        LOST  → Submit Information ; FOUND → Submit a Claim
-     Form posts to submit_claim with:
-       claimant_name, claimant_contact, proof, proof_photo,
-       website (honeypot), claim_type (hidden)
+     Posts to submit_claim: claimant_name, claimant_contact,
+     proof, proof_photo, website (honeypot), claim_type (hidden)
   ============================================================ */
   :root {
-    --fh-accent-lost: #c2410c;
-    --fh-accent-lost-soft: #fff7ed;
-    --fh-accent-lost-border: #fdba74;
-    --fh-accent-found: #15803d;
-    --fh-accent-found-soft: #f0fdf4;
-    --fh-accent-found-border: #86efac;
+    --primary: #075c3b;
+    --primary-dark: #054a2f;
+    --primary-soft: #e6f4ee;
+    --surface: #ffffff;
+    --surface-alt: #f4f8f6;
+    --text: #16241d;
+    --muted: #5c6b64;
+    --border: #dce6e1;
+  }
+  :root {
+    --d-lost: #c2410c;
+    --d-lost-soft: #fff7ed;
+    --d-lost-border: #fdba74;
+    --d-found: #15803d;
+    --d-found-soft: #f0fdf4;
+    --d-found-border: #86efac;
   }
 
-  .cd-page {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 12px 20px 72px;
-  }
+  .d-page { max-width: 1020px; margin: 0 auto; padding: 14px 20px 72px; }
 
-  .cd-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--primary);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-    margin: 0 0 14px;
+  .d-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+  .d-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--primary); text-decoration: none; font-weight: 700; font-size: 13.5px;
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface);
+    transition: gap .18s ease, background .18s ease;
   }
-  .cd-back:hover { gap: 11px; text-decoration: underline; }
+  .d-back:hover { gap: 12px; background: var(--primary-soft); }
+  .d-topbar__ref { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
 
-  /* ===== THE ONE AND ONLY BOX ===== */
-  .cd-panel {
+  /* ===== ONE PANEL ===== */
+  .d-panel {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow, 0 12px 32px rgba(7, 92, 59, .09));
     overflow: hidden;
   }
 
-  /* ---- Header: photo + identity + actions ---- */
-  .cd-head {
+  /* ---- Header group: photo, identity, actions, reveals ---- */
+  .d-head {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 26px;
-    padding: 26px;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, var(--surface)), var(--surface) 72%);
     border-bottom: 1px solid var(--border);
   }
 
-  .cd-photo {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border-radius: 14px;
-    overflow: hidden;
+  .d-photo {
     position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+    overflow: hidden;
     background: var(--surface-alt);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
-  .cd-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cd-photo__ph {
+  .d-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .d-photo__ph {
     width: 100%; height: 100%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; color: var(--primary);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    color: var(--primary);
   }
-  .cd-photo__ph svg { width: 52px; height: 52px; opacity: .45; }
-  .cd-photo__ph span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
-
-  .cd-badge {
+  .d-photo__ph svg { width: 52px; height: 52px; opacity: .45; }
+  .d-photo__ph span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .d-badge {
     position: absolute; top: 12px; left: 12px;
     padding: 6px 13px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
   }
-  .cd-badge--lost { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); border: 1px solid var(--fh-accent-lost-border); }
-  .cd-badge--found { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); border: 1px solid var(--fh-accent-found-border); }
+  .d-badge--lost { background: var(--d-lost-soft); color: var(--d-lost); border: 1px solid var(--d-lost-border); }
+  .d-badge--found { background: var(--d-found-soft); color: var(--d-found); border: 1px solid var(--d-found-border); }
 
-  .cd-head__main { min-width: 0; display: flex; flex-direction: column; }
-  .cd-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-
-  .cd-pill {
+  .d-head__main { min-width: 0; display: flex; flex-direction: column; }
+  .d-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .d-pill {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 13px; border-radius: 999px;
-    font-size: 12px; font-weight: 800;
+    padding: 5px 13px; border-radius: 999px; font-size: 12px; font-weight: 800;
   }
-  .cd-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .cd-pill--open { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
-  .cd-pill--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
-  .cd-pill--closed { background: var(--surface-alt); color: var(--muted); }
+  .d-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .d-pill--open { background: var(--d-found-soft); color: var(--d-found); }
+  .d-pill--pending { background: var(--d-lost-soft); color: var(--d-lost); }
+  .d-pill--closed { background: var(--surface-alt); color: var(--muted); }
 
-  .cd-head__main h1 {
+  .d-title {
     margin: 0 0 10px;
-    font-size: clamp(22px, 3.2vw, 29px);
-    font-weight: 800; line-height: 1.25; letter-spacing: -.02em;
-    overflow-wrap: anywhere; color: var(--text);
+    font-size: clamp(23px, 3.2vw, 30px); font-weight: 800;
+    line-height: 1.25; letter-spacing: -.02em; color: var(--text); overflow-wrap: anywhere;
   }
-  .cd-chip {
+  .d-chip {
     align-self: flex-start;
     display: inline-flex; align-items: center; gap: 7px;
-    margin-bottom: 16px; padding: 6px 14px; border-radius: 999px;
+    margin-bottom: 18px; padding: 6px 14px; border-radius: 999px;
     background: var(--primary-soft); color: var(--primary);
     font-size: 12.5px; font-weight: 800;
   }
 
-  .cd-meta {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 22px;
-    margin-bottom: 18px;
+  .d-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; margin-bottom: 20px; }
+  .d-meta__item { display: flex; gap: 11px; align-items: flex-start; min-width: 0; }
+  .d-meta__icon {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--primary-soft); color: var(--primary);
   }
-  .cd-meta__item { display: flex; gap: 9px; font-size: 13.5px; color: var(--muted); min-width: 0; }
-  .cd-meta__item svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: var(--primary); }
-  .cd-meta__item strong { display: block; color: var(--text); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
-  .cd-meta__item span { overflow-wrap: anywhere; }
+  .d-meta__icon svg { width: 16px; height: 16px; }
+  .d-meta__text { min-width: 0; }
+  .d-meta__label {
+    display: block; margin-bottom: 2px;
+    font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+  }
+  .d-meta__value { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 
-  .cd-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-
-  .fh-btn {
+  .d-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: auto; }
+  .d-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 42px; padding: 0 18px;
-    border-radius: 11px; border: 1.5px solid transparent;
+    min-height: 42px; padding: 0 18px; border-radius: 12px;
+    border: 1.5px solid transparent; font-family: inherit;
     font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
-    font-family: inherit;
-    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
   }
-  .fh-btn:hover { transform: translateY(-1px); }
-  .fh-btn--primary { background: var(--primary); color: #fff; }
-  .fh-btn--primary:hover { background: var(--primary-dark); box-shadow: 0 8px 20px rgba(7,92,59,.25); color: #fff; }
-  .fh-btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
-  .fh-btn--ghost:hover { background: var(--surface-alt); }
-  .fh-btn--sm { min-height: 38px; padding: 0 15px; font-size: 13.5px; }
-  .fh-btn--active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
-
-  .cd-closed-note {
-    font-size: 13px; color: var(--muted); font-weight: 600;
-    padding: 8px 14px; border-radius: 10px;
-    background: var(--surface-alt);
+  .d-btn:hover { transform: translateY(-1px); }
+  .d-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 28%, transparent); outline-offset: 2px; }
+  .d-btn--primary { background: var(--primary); color: #fff; }
+  .d-btn--primary:hover { background: var(--primary-dark); box-shadow: 0 8px 20px rgba(7, 92, 59, .25); color: #fff; }
+  .d-btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
+  .d-btn--ghost:hover { background: var(--surface-alt); }
+  .d-btn--sm { min-height: 38px; padding: 0 15px; font-size: 13.5px; }
+  .d-btn--active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+  .d-closed-note {
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    padding: 9px 15px; border-radius: 11px; background: var(--surface-alt);
   }
 
-  /* Revealed contact / submission panels — plain sections inside the same box */
-  .cd-reveal { display: none; margin-top: 16px; }
-  .cd-reveal.open { display: block; animation: cdSlide .25s ease both; }
-  @keyframes cdSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  /* Revealed panels — grouped inside the same box */
+  .d-reveal { display: none; margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border); }
+  .d-reveal.open { display: block; animation: dSlide .25s ease both; }
+  @keyframes dSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .d-reveal__title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--text); }
+  .d-reveal__title svg { width: 16px; height: 16px; color: var(--primary); }
+  .d-hint { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .d-contact-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 9px; }
+  .d-contact-row svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
+  .d-contact-row a { color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed currentColor; }
+  .d-contact-private { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 0; }
 
-  .cd-reveal__title {
-    display: flex; align-items: center; gap: 8px;
-    margin: 0 0 8px; font-size: 14.5px; font-weight: 700; color: var(--text);
+  .d-form { display: flex; flex-direction: column; gap: 14px; }
+  .d-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .d-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
+  .d-form .hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .d-form input, .d-form textarea {
+    width: 100%; box-sizing: border-box;
+    padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 11px;
+    background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px;
+    transition: border-color .18s ease, box-shadow .18s ease;
   }
-  .cd-reveal__title svg { width: 16px; height: 16px; color: var(--primary); }
-  .cd-hint-line { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
-  .cd-contact-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 8px; }
-  .cd-contact-row svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
-  .cd-contact-row a { color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed currentColor; }
-  .cd-contact-private { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 0; }
+  .d-form input:focus, .d-form textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(7, 92, 59, .12); }
+  .d-form textarea { resize: vertical; min-height: 96px; }
+  .d-form input[type="file"] { padding: 9px; font-size: 13px; }
 
-  .cd-form { display: flex; flex-direction: column; gap: 13px; }
-  .cd-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
-  .cd-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
-  .cd-form input, .cd-form textarea {
-    padding: 10px 14px;
-    border: 1.5px solid var(--border); border-radius: 10px;
-    background: var(--surface); color: var(--text);
-    font-size: 14px; font-family: inherit; width: 100%;
-    box-sizing: border-box;
+  /* ---- Body groups ---- */
+  .d-body { padding: 24px 28px 28px; }
+  .d-section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .d-section--first { margin-top: 0; padding-top: 0; border-top: 0; }
+  .d-section__title {
+    display: flex; align-items: center; gap: 9px; margin: 0 0 14px;
+    font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
   }
-  .cd-form input:focus, .cd-form textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(7,92,59,.12); }
-  .cd-form textarea { resize: vertical; min-height: 90px; }
-  .cd-form input[type="file"] { padding: 8px; font-size: 13px; }
-  .cd-form .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .d-section__title svg { width: 16px; height: 16px; color: var(--primary); }
 
-  /* ---- Body: divider-separated sections inside the same panel ---- */
-  .cd-body { padding: 22px 26px 26px; }
-  .cd-section { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 18px; }
-  .cd-section--first { border-top: 0; padding-top: 0; margin-top: 0; }
-  .cd-section__title {
-    display: flex; align-items: center; gap: 9px;
-    margin: 0 0 14px; font-size: 13px; font-weight: 800;
-    letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+  .d-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+  .d-info__item { display: flex; flex-direction: column; gap: 3px; padding: 13px 20px 13px 0; border-bottom: 1px solid var(--border); }
+  .d-info__item:nth-child(even) { padding-left: 22px; border-left: 1px solid var(--border); }
+  .d-info__item dt { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .d-info__item dd { margin: 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+
+  .d-desc { margin: 0; font-size: 14.5px; line-height: 1.75; color: var(--text); overflow-wrap: anywhere; }
+  .d-desc--empty { color: var(--muted); font-style: italic; }
+
+  .d-claim { display: flex; gap: 14px; padding: 15px 0; border-bottom: 1px solid var(--border); }
+  .d-claim:last-child { border-bottom: 0; }
+  .d-avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 14px;
   }
-  .cd-section__title svg { width: 16px; height: 16px; color: var(--primary); }
+  .d-claim__main { flex: 1; min-width: 0; }
+  .d-claim__head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+  .d-claim__name { font-weight: 700; font-size: 14.5px; }
+  .d-claim__badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .d-kind { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
+  .d-status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .d-status--pending { background: var(--d-lost-soft); color: var(--d-lost); }
+  .d-status--approved { background: var(--d-found-soft); color: var(--d-found); }
+  .d-status--rejected { background: var(--surface-alt); color: var(--muted); }
+  .d-claim__date { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .d-claim__proof { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-proof-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--primary); text-decoration: none; }
+  .d-proof-link:hover { text-decoration: underline; }
+  .d-empty { padding: 26px 4px; text-align: center; color: var(--muted); font-size: 14px; }
 
-  .cd-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
-  .cd-info-grid .item { font-size: 14px; color: var(--muted); }
-  .cd-info-grid .item strong { display: block; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
-
-  .cd-desc { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
-
-  .cd-claim-row {
-    padding: 13px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 13.5px;
-  }
-  .cd-claim-row:last-child { border-bottom: 0; }
-  .cd-claim-row__head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
-  .cd-claim-row__name { font-weight: 700; font-size: 14.5px; }
-  .cd-claim-row__badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-  .cd-status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-  .cd-status--pending { background: var(--fh-accent-lost-soft); color: var(--fh-accent-lost); }
-  .cd-status--approved { background: var(--fh-accent-found-soft); color: var(--fh-accent-found); }
-  .cd-status--rejected { background: var(--surface-alt); color: var(--muted); }
-  .cd-kind { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
-  .cd-claim-row__date { font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
-  .cd-claim-row__proof { margin: 4px 0 0; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
-  .cd-proof-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--primary); text-decoration: none; }
-  .cd-proof-link:hover { text-decoration: underline; }
-  .cd-empty { padding: 18px 4px; text-align: center; color: var(--muted); font-size: 14px; }
-
-  /* ---- Responsive ---- */
   @media (max-width: 860px) {
-    .cd-head { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
-    .cd-meta, .cd-info-grid { grid-template-columns: 1fr; }
+    .d-head { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
+    .d-meta, .d-info { grid-template-columns: 1fr; }
+    .d-info__item:nth-child(even) { padding-left: 0; border-left: 0; }
+    .d-form__row { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
-    .cd-page { padding: 8px 14px 48px; }
-    .cd-form__row { grid-template-columns: 1fr; }
-    .cd-actions { flex-direction: column; align-items: stretch; }
-    .cd-actions .fh-btn { width: 100%; }
+    .d-page { padding: 8px 14px 48px; }
+    .d-body { padding: 20px; }
+    .d-actions { flex-direction: column; align-items: stretch; }
+    .d-actions .d-btn { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fh-btn:hover, .cd-reveal.open { transform: none; animation: none; }
+    .d-btn:hover, .d-reveal.open { transform: none; animation: none; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="cd-page">
+{% set is_lost = report.report_type|lower == 'lost' %}
+{% set is_closed = report.status in ['Returned', 'Archived'] %}
+<div class="d-page">
 
-  <a href="{{ request.referrer or url_for('home') }}" class="cd-back">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-    Back to Reports
-  </a>
+  <div class="d-topbar">
+    <a href="{{ request.referrer or url_for('home') }}" class="d-back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Back to Reports
+    </a>
+    <span class="d-topbar__ref">Reference #{{ '%04d' % report.id if report.id is not none else '—' }}</span>
+  </div>
 
   <!-- ======================= ONE PANEL ======================= -->
-  <article class="cd-panel" aria-label="Report details">
+  <article class="d-panel" aria-label="Report details">
 
-    <!-- Header: photo, identity, meta, actions, reveal forms -->
-    <header class="cd-head">
-      <div class="cd-photo">
+    <!-- Header group -->
+    <header class="d-head">
+      <div class="d-photo">
         {% if report.photo %}
           <img src="{{ photo_src(report.photo) }}" alt="Photo of {{ report.category or 'item' }}">
         {% else %}
-          <div class="cd-photo__ph">
+          <div class="d-photo__ph">
             {% if is_lost %}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 9v4"/><path d="M12 17h.01"/>
@@ -263,58 +266,76 @@
             <span>No photo provided</span>
           </div>
         {% endif %}
-        <span class="cd-badge {% if is_lost %}cd-badge--lost{% else %}cd-badge--found{% endif %}">{{ report.report_type }}</span>
+        <span class="d-badge {% if is_lost %}d-badge--lost{% else %}d-badge--found{% endif %}">{{ report.report_type }}</span>
       </div>
 
-      <div class="cd-head__main">
-        <div class="cd-badges">
-          <span class="cd-pill
-            {% if report.status == 'Pending Claim' %}cd-pill--pending
-            {% elif is_closed %}cd-pill--closed
-            {% else %}cd-pill--open{% endif %}">
+      <div class="d-head__main">
+        <div class="d-badges">
+          <span class="d-pill
+            {% if report.status == 'Pending Claim' %}d-pill--pending
+            {% elif is_closed %}d-pill--closed
+            {% else %}d-pill--open{% endif %}">
             {{ report.status or 'Open' }}
           </span>
         </div>
 
-        <h1>{{ report.item_name or report.category or 'Item Report' }}</h1>
-        <span class="cd-chip">
+        <h1 class="d-title">{{ report.item_name or report.category or 'Item Report' }}</h1>
+        <span class="d-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5"/>
           </svg>
           {{ report.category or 'Category not specified' }}
         </span>
 
-        <div class="cd-meta">
-          <div class="cd-meta__item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-            <span><strong>Location</strong>{{ report.location or 'Not specified' }}</span>
-          </div>
-          <div class="cd-meta__item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
-            </svg>
-            <span><strong>{% if is_lost %}Date Lost{% else %}Date Found{% endif %}</strong>
-              {{ report.incident_date or 'Not specified' }}{% if report.incident_time %} · {{ report.incident_time }}{% endif %}
+        <div class="d-meta">
+          <div class="d-meta__item">
+            <span class="d-meta__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+            </span>
+            <span class="d-meta__text">
+              <span class="d-meta__label">Location</span>
+              <span class="d-meta__value">{{ report.location or 'Not specified' }}</span>
             </span>
           </div>
-          <div class="cd-meta__item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            </svg>
-            <span><strong>Reported By</strong>{{ report.contact_name or 'Anonymous' }}</span>
+          <div class="d-meta__item">
+            <span class="d-meta__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
+              </svg>
+            </span>
+            <span class="d-meta__text">
+              <span class="d-meta__label">{% if is_lost %}Date Lost{% else %}Date Found{% endif %}</span>
+              <span class="d-meta__value">{{ report.incident_date or 'Not specified' }}{% if report.incident_time %} · {{ report.incident_time }}{% endif %}</span>
+            </span>
           </div>
-          <div class="cd-meta__item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-            </svg>
-            <span><strong>Posted</strong>{{ report.created_at.strftime('%b %d, %Y') if report.created_at else '—' }}</span>
+          <div class="d-meta__item">
+            <span class="d-meta__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span class="d-meta__text">
+              <span class="d-meta__label">Reported By</span>
+              <span class="d-meta__value">{{ report.contact_name or 'Anonymous' }}</span>
+            </span>
+          </div>
+          <div class="d-meta__item">
+            <span class="d-meta__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+              </svg>
+            </span>
+            <span class="d-meta__text">
+              <span class="d-meta__label">Posted</span>
+              <span class="d-meta__value">{{ report.created_at.strftime('%b %d, %Y') if report.created_at else '—' }}</span>
+            </span>
           </div>
         </div>
 
-        <div class="cd-actions">
-          <button type="button" class="fh-btn fh-btn--ghost fh-btn--sm" id="fh-contact-btn" aria-expanded="false" aria-controls="fh-contact-panel">
+        <div class="d-actions">
+          <button type="button" class="d-btn d-btn--ghost d-btn--sm" id="fh-contact-btn" aria-expanded="false" aria-controls="fh-contact-panel">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>
             </svg>
@@ -323,14 +344,14 @@
 
           {% if not is_closed %}
             {% if is_lost %}
-            <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
+            <button type="button" class="d-btn d-btn--primary d-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
               Submit Information
             </button>
             {% else %}
-            <button type="button" class="fh-btn fh-btn--primary fh-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
+            <button type="button" class="d-btn d-btn--primary d-btn--sm" id="fh-claim-btn" aria-expanded="false" aria-controls="fh-claim-panel">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 11 4.77 5.07 5.07 0 0 0 7 5c-2.23.68-3.86 3.16-3.5 6.28.07.64.24 1.31.5 1.88"/>
               </svg>
@@ -338,13 +359,13 @@
             </button>
             {% endif %}
           {% else %}
-            <span class="cd-closed-note">This report is closed and no longer accepting submissions.</span>
+            <span class="d-closed-note">This report is closed and no longer accepting submissions.</span>
           {% endif %}
         </div>
 
         <!-- Contact reveal -->
-        <div class="cd-reveal" id="fh-contact-panel" role="region" aria-label="Reporter contact details">
-          <h3 class="cd-reveal__title">
+        <div class="d-reveal" id="fh-contact-panel" role="region" aria-label="Reporter contact details">
+          <h3 class="d-reveal__title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
             </svg>
@@ -352,14 +373,14 @@
           </h3>
           {% if report.contact_public %}
             {% if report.contact_name %}
-            <div class="cd-contact-row">
+            <div class="d-contact-row">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
               </svg>
               <span>{{ report.contact_name }}</span>
             </div>
             {% endif %}
-            <div class="cd-contact-row">
+            <div class="d-contact-row">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>
               </svg>
@@ -371,23 +392,23 @@
               {% endif %}
             </div>
           {% else %}
-            <p class="cd-contact-private">
+            <p class="d-contact-private">
               The reporter chose to keep their contact details private. Please use the
               submission button above and an administrator will connect you with the reporter.
             </p>
           {% endif %}
         </div>
 
-        <!-- Submission reveal (claim OR information) -->
+        <!-- Submission reveal -->
         {% if not is_closed %}
-        <div class="cd-reveal" id="fh-claim-panel" role="region" aria-label="{% if is_lost %}Submit information form{% else %}Submit a claim form{% endif %}">
-          <h3 class="cd-reveal__title">
+        <div class="d-reveal" id="fh-claim-panel" role="region" aria-label="{% if is_lost %}Submit information form{% else %}Submit a claim form{% endif %}">
+          <h3 class="d-reveal__title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>
             </svg>
             {% if is_lost %}Provide Information About This Item{% else %}Claim This Found Item{% endif %}
           </h3>
-          <p class="cd-hint-line">
+          <p class="d-hint">
             {% if is_lost %}
               Nakita mo ba ang item na ito? Ibahagi ang alam mo (saan at kailan mo nakita, itsura, atbp.) para maibalik ito sa may-ari.
             {% else %}
@@ -395,11 +416,11 @@
             {% endif %}
           </p>
 
-          <form method="POST" action="{{ url_for('submit_claim', report_id=report.id) }}" enctype="multipart/form-data" class="cd-form">
+          <form method="POST" action="{{ url_for('submit_claim', report_id=report.id) }}" enctype="multipart/form-data" class="d-form">
             <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
             <input type="hidden" name="claim_type" value="{% if is_lost %}information{% else %}claim{% endif %}">
 
-            <div class="cd-form__row">
+            <div class="d-form__row">
               <label>Your Full Name <span class="hint">(required)</span>
                 <input type="text" name="claimant_name" maxlength="120" required placeholder="Juan Dela Cruz">
               </label>
@@ -422,48 +443,64 @@
               <input type="file" name="proof_photo" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp">
             </label>
 
-            <button type="submit" class="fh-btn fh-btn--primary fh-btn--sm">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>
-              </svg>
-              {% if is_lost %}Send Information{% else %}Send Claim{% endif %}
-            </button>
+            <div>
+              <button type="submit" class="d-btn d-btn--primary d-btn--sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>
+                </svg>
+                {% if is_lost %}Send Information{% else %}Send Claim{% endif %}
+              </button>
+            </div>
           </form>
         </div>
         {% endif %}
       </div>
     </header>
 
-    <!-- Body sections — divider lines, same box -->
-    <div class="cd-body">
+    <!-- Body groups -->
+    <div class="d-body">
 
-      <section class="cd-section cd-section--first">
-        <h2 class="cd-section__title">
+      <section class="d-section d-section--first">
+        <h2 class="d-section__title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>
           </svg>
           Report Information
         </h2>
-        <div class="cd-info-grid">
-          <div class="item"><strong>Reference ID</strong>{{ report_reference(report) }} (#{{ report.id }})</div>
-          <div class="item"><strong>Report Type</strong>{{ report.report_type }}</div>
-          <div class="item"><strong>Status</strong>{{ report.status or 'Open' }}</div>
-          <div class="item"><strong>Category</strong>{{ report.category or 'Not specified' }}</div>
-        </div>
+        <dl class="d-info">
+          <div class="d-info__item">
+            <dt>Reference ID</dt>
+            <dd>{{ report_reference(report) }} (#{{ report.id }})</dd>
+          </div>
+          <div class="d-info__item">
+            <dt>Report Type</dt>
+            <dd>{{ report.report_type }}</dd>
+          </div>
+          <div class="d-info__item">
+            <dt>Status</dt>
+            <dd>{{ report.status or 'Open' }}</dd>
+          </div>
+          <div class="d-info__item">
+            <dt>Category</dt>
+            <dd>{{ report.category or 'Not specified' }}</dd>
+          </div>
+        </dl>
       </section>
 
-      <section class="cd-section">
-        <h2 class="cd-section__title">
+      <section class="d-section">
+        <h2 class="d-section__title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M16 13H8"/><path d="M16 17H8"/>
           </svg>
           Description
         </h2>
-        <p class="cd-desc">{{ report.description or 'No additional details provided.' }}</p>
+        <p class="d-desc {{ 'd-desc--empty' if not report.description }}">
+          {{ report.description or 'No additional details provided for this report.' }}
+        </p>
       </section>
 
-      <section class="cd-section">
-        <h2 class="cd-section__title">
+      <section class="d-section">
+        <h2 class="d-section__title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
           </svg>
@@ -472,33 +509,36 @@
 
         {% if report.claims %}
           {% for claim in report.claims %}
-          <div class="cd-claim-row">
-            <div class="cd-claim-row__head">
-              <span class="cd-claim-row__name">{{ claim.claimant_name or 'Anonymous' }}</span>
-              <span class="cd-claim-row__badges">
-                <span class="cd-kind">{{ 'Information' if is_lost else 'Claim' }}</span>
-                <span class="cd-status
-                  {% if claim.status == 'Approved' %}cd-status--approved
-                  {% elif claim.status == 'Rejected' %}cd-status--rejected
-                  {% else %}cd-status--pending{% endif %}">
-                  {{ claim.status or 'Pending' }}
+          <div class="d-claim">
+            <span class="d-avatar">{{ (claim.claimant_name or 'A')[:1]|upper }}</span>
+            <div class="d-claim__main">
+              <div class="d-claim__head">
+                <span class="d-claim__name">{{ claim.claimant_name or 'Anonymous' }}</span>
+                <span class="d-claim__badges">
+                  <span class="d-kind">{{ 'Information' if is_lost else 'Claim' }}</span>
+                  <span class="d-status
+                    {% if claim.status == 'Approved' %}d-status--approved
+                    {% elif claim.status == 'Rejected' %}d-status--rejected
+                    {% else %}d-status--pending{% endif %}">
+                    {{ claim.status or 'Pending' }}
+                  </span>
                 </span>
-              </span>
+              </div>
+              <div class="d-claim__date">{{ claim.created_at.strftime('%b %d, %Y · %H:%M') if claim.created_at else '—' }}</div>
+              <p class="d-claim__proof">{{ claim.proof or 'No details provided.' }}</p>
+              {% if claim.proof_photo %}
+              <a class="d-proof-link" href="{{ photo_src(claim.proof_photo) }}" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+                View attached photo
+              </a>
+              {% endif %}
             </div>
-            <div class="cd-claim-row__date">{{ claim.created_at.strftime('%b %d, %Y · %H:%M') if claim.created_at else '—' }}</div>
-            <p class="cd-claim-row__proof">{{ claim.proof or 'No details provided.' }}</p>
-            {% if claim.proof_photo %}
-            <a class="cd-proof-link" href="{{ photo_src(claim.proof_photo) }}" target="_blank" rel="noopener">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-              </svg>
-              View attached photo
-            </a>
-            {% endif %}
           </div>
           {% endfor %}
         {% else %}
-          <div class="cd-empty">
+          <div class="d-empty">
             {% if is_lost %}Walang nag-submit pa ng impormasyon para sa item na ito.{% else %}No claims submitted yet for this item.{% endif %}
           </div>
         {% endif %}
@@ -517,11 +557,11 @@
 
   function toggle(btn, panel, otherBtn, otherPanel) {
     var open = panel.classList.toggle('open');
-    btn.classList.toggle('fh-btn--active', open);
+    btn.classList.toggle('d-btn--active', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && otherPanel) {
       otherPanel.classList.remove('open');
-      otherBtn.classList.remove('fh-btn--active');
+      otherBtn.classList.remove('d-btn--active');
       otherBtn.setAttribute('aria-expanded', 'false');
     }
   }
